@@ -417,15 +417,17 @@ export default function BookingCreate({
                                                             activeSepeda.nama_sepeda
                                                         }
                                                     </h1>
-                                                    <p className="text-body-md text-on-surface-muted flex items-center gap-1.5">
+                                                    <p className="text-body-md text-on-surface-muted flex items-start gap-2">
                                                         <span
-                                                            className="material-symbols-outlined text-[18px] text-primary"
+                                                            className="material-symbols-outlined text-[18px] text-primary shrink-0 mt-0.5"
                                                             aria-hidden="true"
                                                         >
                                                             location_on
                                                         </span>
-                                                        {activeSepeda.lokasi_parkir ||
-                                                            activeSepeda.lokasi_rental}
+                                                        <span className="leading-snug">
+                                                            {activeSepeda.lokasi_parkir ||
+                                                                activeSepeda.lokasi_rental}
+                                                        </span>
                                                     </p>
                                                 </div>
 

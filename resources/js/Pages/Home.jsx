@@ -477,11 +477,14 @@ export default function Home({ featuredBikes = [] }) {
                                                 {bike.partner}
                                             </p>
                                             {bike.lokasi_rental && (
-                                                <p className="font-body text-xs text-on-surface-muted mt-1 flex items-center gap-1 truncate">
-                                                    <span className="material-symbols-outlined text-[14px] text-primary">
+                                                <p className="font-body text-xs text-on-surface-muted mt-1.5 flex items-start gap-2">
+                                                    <span
+                                                        className="material-symbols-outlined text-[15px] text-primary shrink-0 mt-0.5"
+                                                        aria-hidden="true"
+                                                    >
                                                         location_on
                                                     </span>
-                                                    <span className="truncate">
+                                                    <span className="line-clamp-2 leading-snug">
                                                         {bike.lokasi_rental}
                                                     </span>
                                                 </p>

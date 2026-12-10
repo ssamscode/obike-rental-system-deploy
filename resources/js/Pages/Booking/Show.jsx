@@ -643,15 +643,17 @@ export default function BookingShow({ booking }) {
                                     <h2 className="font-display text-headline-md font-semibold text-on-surface">
                                         {booking.sepeda.nama_sepeda}
                                     </h2>
-                                    <p className="text-body-sm text-on-surface-muted flex items-center gap-1.5">
+                                    <p className="text-body-sm text-on-surface-muted flex items-start gap-2">
                                         <span
-                                            className="material-symbols-outlined text-[18px] text-primary"
+                                            className="material-symbols-outlined text-[18px] text-primary shrink-0 mt-0.5"
                                             aria-hidden="true"
                                         >
                                             location_on
                                         </span>
-                                        {booking.sepeda.lokasi_parkir ||
-                                            booking.sepeda.lokasi_rental}
+                                        <span className="leading-snug">
+                                            {booking.sepeda.lokasi_parkir ||
+                                                booking.sepeda.lokasi_rental}
+                                        </span>
                                     </p>
                                     {booking.sepeda.mitra?.nama_rental && (
                                         <div className="flex items-center gap-2 pt-1">

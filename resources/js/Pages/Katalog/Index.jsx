@@ -454,14 +454,19 @@ export default function KatalogIndex({
                                                 </div>
 
                                                 {/* Specs & Location Summary */}
-                                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-body-sm text-on-surface-muted mt-3">
-                                                    <span className="inline-flex items-center gap-1">
-                                                        <span className="material-symbols-outlined text-base text-primary">
+                                                <div className="text-body-sm text-on-surface-muted mt-3">
+                                                    <div className="flex items-start gap-2">
+                                                        <span
+                                                            className="material-symbols-outlined text-[18px] text-primary shrink-0 mt-0.5"
+                                                            aria-hidden="true"
+                                                        >
                                                             location_on
                                                         </span>
-                                                        {sepeda.lokasi_parkir ||
-                                                            sepeda.lokasi_rental}
-                                                    </span>
+                                                        <span className="leading-snug">
+                                                            {sepeda.lokasi_parkir ||
+                                                                sepeda.lokasi_rental}
+                                                        </span>
+                                                    </div>
                                                 </div>
 
                                                 {sepeda.spesifikasi && (
@@ -714,12 +719,17 @@ export default function KatalogIndex({
                                 {parkingLocations.map((loc) => (
                                     <li
                                         key={loc}
-                                        className="flex items-center gap-2"
+                                        className="flex items-start gap-2"
                                     >
-                                        <span className="material-symbols-outlined text-[16px] text-primary">
+                                        <span
+                                            className="material-symbols-outlined text-[16px] text-primary shrink-0 mt-0.5"
+                                            aria-hidden="true"
+                                        >
                                             location_on
                                         </span>
-                                        <span className="truncate">{loc}</span>
+                                        <span className="leading-snug">
+                                            {loc}
+                                        </span>
                                     </li>
                                 ))}
                             </ul>
