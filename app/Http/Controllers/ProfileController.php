@@ -18,7 +18,7 @@ class ProfileController extends Controller
         $user = $request->user();
 
         $recentBookings = Booking::with([
-            'sepeda:id,kode_unit,nama_sepeda,jenis,tarif_per_jam,lokasi_rental,foto_url',
+            'sepeda:id,kode_unit,nama_sepeda,jenis,tarif_per_jam,lokasi_rental,foto_url,gambar_path',
         ])
             ->where('penyewa_id', $user->id)
             ->latest()
@@ -36,6 +36,7 @@ class ProfileController extends Controller
                     'nama_sepeda' => $booking->sepeda->nama_sepeda,
                     'kode_unit' => $booking->sepeda->kode_unit,
                     'jenis' => $booking->sepeda->jenis,
+                    'foto_url' => $booking->sepeda->display_foto_url,
                 ] : null,
             ]);
 

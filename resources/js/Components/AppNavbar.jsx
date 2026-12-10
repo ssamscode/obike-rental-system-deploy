@@ -64,6 +64,7 @@ export default function AppNavbar({ extraActions = null }) {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
                 <Link
                     href="/"
+                    prefetch
                     aria-label="Kembali ke Beranda O'BIKE"
                     className="h-14 sm:h-16 w-40 sm:w-48 inline-flex items-center overflow-hidden shrink-0"
                 >
@@ -84,6 +85,7 @@ export default function AppNavbar({ extraActions = null }) {
                             <Link
                                 key={item.href}
                                 href={item.href}
+                                prefetch
                                 className={`inline-flex items-center gap-2 pb-1 transition-colors ${
                                     active
                                         ? "text-primary font-semibold border-b-2 border-primary"
@@ -113,12 +115,14 @@ export default function AppNavbar({ extraActions = null }) {
                         <>
                             <Link
                                 href="/login"
+                                prefetch
                                 className="hidden sm:inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-full border border-outline bg-surface-card font-headline text-label-md text-on-surface hover:bg-surface-container transition-colors"
                             >
                                 Masuk
                             </Link>
                             <Link
                                 href="/register"
+                                prefetch
                                 className="inline-flex items-center justify-center min-h-[44px] px-4 sm:px-5 py-2 rounded-full bg-primary hover:bg-sage-hover text-on-primary font-headline text-label-md transition-colors shadow-sm"
                             >
                                 Daftar

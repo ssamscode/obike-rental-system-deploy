@@ -1,6 +1,7 @@
 {
     "version": 2,
     "framework": null,
+    "regions": ["sin1"],
     "buildCommand": "npm run build",
     "outputDirectory": "public",
     "functions": {
@@ -32,6 +33,7 @@
         "APP_SERVICES_CACHE": "/tmp/services.php",
         "VIEW_COMPILED_PATH": "/tmp",
         "CACHE_DRIVER": "array",
+        "CACHE_STORE": "array",
         "LOG_CHANNEL": "stderr",
         "SESSION_DRIVER": "cookie"
     }

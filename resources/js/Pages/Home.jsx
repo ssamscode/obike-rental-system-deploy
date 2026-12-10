@@ -172,6 +172,7 @@ export default function Home({ featuredBikes = [] }) {
                         </a>
                         <Link
                             href="/register"
+                            prefetch
                             className="font-headline text-label-lg text-on-surface-muted hover:text-on-surface transition-colors duration-state-change"
                         >
                             Jadi Mitra
@@ -183,6 +184,7 @@ export default function Home({ featuredBikes = [] }) {
                             <>
                                 <Link
                                     href={dashboardHref}
+                                    prefetch
                                     className="hidden sm:inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-full border border-outline bg-surface-card font-headline text-label-md text-on-surface hover:bg-surface-container transition-colors duration-state-change"
                                 >
                                     {dashboardLabel}
@@ -193,6 +195,7 @@ export default function Home({ featuredBikes = [] }) {
                             <>
                                 <Link
                                     href="/login"
+                                    prefetch
                                     className="hidden sm:inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg border border-outline bg-surface-card font-headline text-label-lg text-on-surface hover:bg-surface-container transition-colors duration-state-change"
                                 >
                                     Masuk
@@ -200,6 +203,7 @@ export default function Home({ featuredBikes = [] }) {
 
                                 <Link
                                     href="/register"
+                                    prefetch
                                     className="hidden sm:inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-lg bg-primary text-on-primary hover:bg-sage-hover transition-colors duration-state-change font-headline text-label-lg"
                                 >
                                     Daftar Akun
@@ -345,12 +349,14 @@ export default function Home({ featuredBikes = [] }) {
                                 <div className="mt-6 flex flex-wrap items-center gap-3">
                                     <Link
                                         href="/katalog"
+                                        prefetch
                                         className="inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded-lg bg-primary text-on-primary hover:bg-sage-hover transition-colors duration-state-change font-headline text-label-lg"
                                     >
                                         Lihat Katalog Sepeda
                                     </Link>
                                     <Link
                                         href={user ? dashboardHref : "/register"}
+                                        prefetch
                                         className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-lg border border-outline bg-surface-card text-on-surface hover:bg-surface-divider transition-colors duration-state-change font-headline text-label-lg"
                                     >
                                         {user ? dashboardLabel : "Daftar Sekarang"}
@@ -424,6 +430,7 @@ export default function Home({ featuredBikes = [] }) {
                         </div>
                         <Link
                             href="/katalog"
+                            prefetch
                             className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-lg border border-outline bg-surface-card text-on-surface hover:bg-surface-container transition-colors duration-state-change font-headline text-label-lg self-start md:self-auto shrink-0"
                         >
                             Jelajahi Katalog Lengkap

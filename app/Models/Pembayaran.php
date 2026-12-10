@@ -5,7 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Storage;
 
 class Pembayaran extends Model
 {
@@ -69,14 +68,19 @@ class Pembayaran extends Model
 
     public function getBuktiUrlAttribute(): ?string
     {
-        if (! $this->bukti_transfer) {
+        $bukti = is_string($this->bukti_transfer) ? trim($this->bukti_transfer) : '';
+        if ($bukti === '') {
             return null;
         }
 
-        if (str_starts_with($this->bukti_transfer, 'http://') || str_starts_with($this->bukti_transfer, 'https://')) {
-            return $this->bukti_transfer;
+        if (
+            str_starts_with($bukti, 'http://')
+            || str_starts_with($bukti, 'https://')
+            || str_starts_with($bukti, '/')
+        ) {
+            return $bukti;
         }
 
-        return Storage::disk('public')->url($this->bukti_transfer);
+        return asset('storage/' . ltrim($bukti, '/'));
     }
 }

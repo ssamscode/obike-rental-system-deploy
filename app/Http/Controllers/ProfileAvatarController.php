@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\SupabaseStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class ProfileAvatarController extends Controller
 {
+    public function __construct(
+        private readonly SupabaseStorageService $supabaseStorage
+    ) {}
+
     public function update(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -20,16 +24,17 @@ class ProfileAvatarController extends Controller
         ]);
 
         $user = $request->user();
+        $oldAvatar = $user->avatar_path;
 
-        if ($user->avatar_path && Storage::disk('public')->exists($user->avatar_path)) {
-            Storage::disk('public')->delete($user->avatar_path);
-        }
-
-        $path = $validated['avatar']->store('avatars', 'public');
+        $uploaded = $this->supabaseStorage->upload($validated['avatar'], 'avatars');
 
         $user->update([
-            'avatar_path' => $path,
+            'avatar_path' => $uploaded['url'],
         ]);
+
+        if ($oldAvatar) {
+            $this->supabaseStorage->delete($oldAvatar);
+        }
 
         return back()->with('success', 'Foto profil berhasil diperbarui.');
     }
@@ -37,14 +42,15 @@ class ProfileAvatarController extends Controller
     public function destroy(Request $request): RedirectResponse
     {
         $user = $request->user();
-
-        if ($user->avatar_path && Storage::disk('public')->exists($user->avatar_path)) {
-            Storage::disk('public')->delete($user->avatar_path);
-        }
+        $oldAvatar = $user->avatar_path;
 
         $user->update([
             'avatar_path' => null,
         ]);
+
+        if ($oldAvatar) {
+            $this->supabaseStorage->delete($oldAvatar);
+        }
 
         return back()->with('success', 'Foto profil telah dihapus.');
     }

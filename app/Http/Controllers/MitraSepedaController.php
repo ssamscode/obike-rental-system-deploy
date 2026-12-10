@@ -5,14 +5,16 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreSepedaRequest;
 use App\Models\Booking;
 use App\Models\Sepeda;
+use App\Services\SupabaseStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class MitraSepedaController extends Controller
 {
+    public function __construct(
+        private readonly SupabaseStorageService $supabaseStorage
+    ) {}
     public function store(StoreSepedaRequest $request): RedirectResponse
     {
         $validated = $request->validated();
@@ -24,7 +26,7 @@ class MitraSepedaController extends Controller
         $gambarPath = null;
         $fotoUrl = null;
         if ($request->hasFile('gambar')) {
-            $uploaded = $this->uploadToSupabase($request->file('gambar'));
+            $uploaded = $this->supabaseStorage->upload($request->file('gambar'), 'sepeda');
             $gambarPath = $uploaded['path'];
             $fotoUrl = $uploaded['url'];
         }
@@ -91,16 +93,19 @@ class MitraSepedaController extends Controller
             'status' => $sepeda->status === 'dibooking' ? 'dibooking' : $validated['status'],
         ];
 
+        $oldImage = null;
         if ($request->hasFile('gambar')) {
-            if ($sepeda->gambar_path) {
-                $this->deleteFromSupabase($sepeda->gambar_path);
-            }
-            $uploaded = $this->uploadToSupabase($request->file('gambar'));
+            $oldImage = $sepeda->gambar_path ?: $sepeda->foto_url;
+            $uploaded = $this->supabaseStorage->upload($request->file('gambar'), 'sepeda');
             $updateData['gambar_path'] = $uploaded['path'];
             $updateData['foto_url'] = $uploaded['url'];
         }
 
         $sepeda->update($updateData);
+
+        if ($oldImage) {
+            $this->supabaseStorage->delete($oldImage);
+        }
 
         return back()->with('success', 'Data unit sepeda berhasil diperbarui.');
     }
@@ -117,66 +122,15 @@ class MitraSepedaController extends Controller
             return back()->with('error', 'Unit sepeda tidak dapat dihapus karena masih memiliki pesanan aktif.');
         }
 
-        if ($sepeda->gambar_path) {
-            $this->deleteFromSupabase($sepeda->gambar_path);
-        }
+        $oldImage = $sepeda->gambar_path ?: $sepeda->foto_url;
 
         $sepeda->delete();
 
+        if ($oldImage) {
+            $this->supabaseStorage->delete($oldImage);
+        }
+
         return back()->with('success', 'Unit sepeda berhasil dihapus dari armada.');
-    }
-
-    /**
-     * Upload file gambar ke Supabase Storage (bucket: obike-images).
-     *
-     * @return array{path: string, url: string}
-     */
-    private function uploadToSupabase(UploadedFile $file): array
-    {
-        $supabaseUrl = rtrim((string) env('SUPABASE_URL'), '/');
-        $serviceKey = (string) env('SUPABASE_SERVICE_KEY');
-        $bucket = 'obike-images';
-
-        $extension = $file->getClientOriginalExtension() ?: 'jpg';
-        $fileName = 'sepeda/' . Str::uuid() . '.' . $extension;
-
-        $response = Http::withHeaders([
-            'apikey' => $serviceKey,
-            'Authorization' => 'Bearer ' . $serviceKey,
-            'Content-Type' => $file->getMimeType() ?: 'application/octet-stream',
-            'x-upsert' => 'true',
-        ])->withBody(
-            file_get_contents($file->getRealPath()),
-            $file->getMimeType() ?: 'application/octet-stream'
-        )->post("{$supabaseUrl}/storage/v1/object/{$bucket}/{$fileName}");
-
-        if ($response->failed()) {
-            abort(500, 'Gagal mengunggah gambar ke Supabase Storage: ' . $response->body());
-        }
-
-        return [
-            'path' => $fileName,
-            'url' => "{$supabaseUrl}/storage/v1/object/public/{$bucket}/{$fileName}",
-        ];
-    }
-
-    /**
-     * Hapus file gambar dari Supabase Storage.
-     */
-    private function deleteFromSupabase(string $filePath): void
-    {
-        $supabaseUrl = rtrim((string) env('SUPABASE_URL'), '/');
-        $serviceKey = (string) env('SUPABASE_SERVICE_KEY');
-        $bucket = 'obike-images';
-
-        if (! $supabaseUrl || ! $serviceKey) {
-            return;
-        }
-
-        Http::withHeaders([
-            'apikey' => $serviceKey,
-            'Authorization' => 'Bearer ' . $serviceKey,
-        ])->delete("{$supabaseUrl}/storage/v1/object/{$bucket}/{$filePath}");
     }
 
     private function ensureOwnerOrAdmin($user, Sepeda $sepeda): void

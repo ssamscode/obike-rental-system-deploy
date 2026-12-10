@@ -8,7 +8,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -306,7 +306,9 @@ class BookingFlowTest extends TestCase
 
     public function test_authenticated_user_and_mitra_can_upload_and_delete_profile_avatar(): void
     {
-        Storage::fake('public');
+        Http::fake([
+            'https://test-project.supabase.co/storage/v1/object/*' => Http::response(['Key' => 'obike-images/avatars/test.jpg'], 200),
+        ]);
 
         $mitra = User::factory()->create(['role' => 'mitra', 'nama_rental' => 'Dago Bike']);
 
@@ -318,7 +320,7 @@ class BookingFlowTest extends TestCase
             ])
             ->assertSessionHasErrors('avatar');
 
-        // Upload avatar valid
+        // Upload avatar valid ke Supabase Storage
         $avatarFile = UploadedFile::fake()->image('profil.jpg', 300, 300);
         $this->actingAs($mitra)
             ->from('/booking/create')
@@ -330,7 +332,17 @@ class BookingFlowTest extends TestCase
 
         $mitra->refresh();
         $this->assertNotNull($mitra->avatar_path);
-        Storage::disk('public')->assertExists($mitra->avatar_path);
+        $this->assertStringStartsWith(
+            'https://test-project.supabase.co/storage/v1/object/public/obike-images/avatars/',
+            $mitra->avatar_path
+        );
+        $this->assertSame($mitra->avatar_path, $mitra->avatar_url);
+
+        Http::assertSent(fn ($request) => $request->method() === 'POST'
+            && str_starts_with($request->url(), 'https://test-project.supabase.co/storage/v1/object/obike-images/avatars/')
+            && $request->hasHeader('apikey', 'test-service-key')
+            && $request->hasHeader('Authorization', 'Bearer test-service-key')
+        );
 
         $this->actingAs($mitra)
             ->get('/booking')
@@ -339,13 +351,19 @@ class BookingFlowTest extends TestCase
                 ->where('auth.user.avatar_url', $mitra->avatar_url)
             );
 
-        // Hapus avatar
-        $oldPath = $mitra->avatar_path;
+        // Hapus avatar dari Supabase Storage
+        $oldObjectPath = str_replace(
+            'https://test-project.supabase.co/storage/v1/object/public/obike-images/',
+            '',
+            $mitra->avatar_path
+        );
         $this->actingAs($mitra)
             ->delete('/profile/avatar')
             ->assertSessionHasNoErrors();
 
         $this->assertNull($mitra->fresh()->avatar_path);
-        Storage::disk('public')->assertMissing($oldPath);
+        Http::assertSent(fn ($request) => $request->method() === 'DELETE'
+            && $request->url() === "https://test-project.supabase.co/storage/v1/object/obike-images/{$oldObjectPath}"
+        );
     }
 }

@@ -8,7 +8,7 @@ use App\Models\Sepeda;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class CodAndOptionalProofTest extends TestCase
@@ -102,7 +102,9 @@ class CodAndOptionalProofTest extends TestCase
 
     public function test_optional_proof_upload_preserves_settled_midtrans_status(): void
     {
-        Storage::fake('public');
+        Http::fake([
+            'https://test-project.supabase.co/storage/v1/object/*' => Http::response(['Key' => 'obike-images/bukti-pembayaran/test.jpg'], 200),
+        ]);
 
         [, $penyewa, , $booking] = $this->createBookingFixture();
 
@@ -128,10 +130,17 @@ class CodAndOptionalProofTest extends TestCase
         $booking->refresh();
         $booking->pembayaran->refresh();
 
-        // Status must remain Dikonfirmasi & Valid while storing the optional proof
+        // Status must remain Dikonfirmasi & Valid while storing the optional proof on Supabase Storage
         $this->assertSame(Booking::STATUS_DIKONFIRMASI, $booking->status);
         $this->assertSame(Pembayaran::STATUS_VALID, $booking->pembayaran->status_verifikasi);
         $this->assertNotNull($booking->pembayaran->bukti_transfer);
-        Storage::disk('public')->assertExists($booking->pembayaran->bukti_transfer);
+        $this->assertStringStartsWith(
+            'https://test-project.supabase.co/storage/v1/object/public/obike-images/bukti-pembayaran/',
+            $booking->pembayaran->bukti_transfer
+        );
+        $this->assertSame($booking->pembayaran->bukti_transfer, $booking->pembayaran->bukti_url);
+        Http::assertSent(fn ($request) => $request->method() === 'POST'
+            && str_starts_with($request->url(), 'https://test-project.supabase.co/storage/v1/object/obike-images/bukti-pembayaran/')
+        );
     }
 }

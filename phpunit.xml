@@ -29,6 +29,9 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <env name="SUPABASE_URL" value="https://test-project.supabase.co"/>
+        <env name="SUPABASE_SERVICE_KEY" value="test-service-key"/>
+        <env name="SUPABASE_STORAGE_BUCKET" value="obike-images"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>

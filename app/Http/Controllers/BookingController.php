@@ -20,7 +20,7 @@ class BookingController extends Controller
     public function index(Request $request): Response
     {
         $bookings = Booking::with([
-            'sepeda:id,kode_unit,nama_sepeda,jenis,tarif_per_jam,min_durasi_jam,max_durasi_jam,lokasi_rental,foto_url,status',
+            'sepeda:id,kode_unit,nama_sepeda,jenis,tarif_per_jam,min_durasi_jam,max_durasi_jam,lokasi_rental,foto_url,gambar_path,status',
         ])
             ->where('penyewa_id', $request->user()->id)
             ->latest()

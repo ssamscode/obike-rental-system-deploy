@@ -5,14 +5,17 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StorePembayaranRequest;
 use App\Models\Booking;
 use App\Models\Pembayaran;
+use App\Services\SupabaseStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class PembayaranController extends Controller
 {
+    public function __construct(
+        private readonly SupabaseStorageService $supabaseStorage
+    ) {}
     public function store(StorePembayaranRequest $request, Booking $booking): RedirectResponse
     {
         $user = $request->user();
@@ -23,7 +26,7 @@ class PembayaranController extends Controller
 
         $validated = $request->validated();
 
-        DB::transaction(function () use ($request, $booking, $user, $validated): void {
+        $existingProof = DB::transaction(function () use ($request, $booking, $user, $validated): ?string {
             /** @var Booking $lockedBooking */
             $lockedBooking = Booking::with('pembayaran')
                 ->whereKey($booking->id)
@@ -39,12 +42,8 @@ class PembayaranController extends Controller
                 ]);
             }
 
-            $existingProof = $lockedBooking->pembayaran?->bukti_transfer;
-            $path = $request->file('bukti_transfer')->store('bukti-pembayaran', 'public');
-
-            if ($existingProof && ! str_starts_with($existingProof, 'http') && Storage::disk('public')->exists($existingProof)) {
-                Storage::disk('public')->delete($existingProof);
-            }
+            $oldProof = $lockedBooking->pembayaran?->bukti_transfer;
+            $uploaded = $this->supabaseStorage->upload($request->file('bukti_transfer'), 'bukti-pembayaran');
 
             Pembayaran::updateOrCreate(
                 ['booking_id' => $lockedBooking->id],
@@ -52,7 +51,7 @@ class PembayaranController extends Controller
                     'user_id' => $user->id,
                     'metode_pembayaran' => $validated['metode_pembayaran'],
                     'payment_type' => 'manual_transfer',
-                    'bukti_transfer' => $path,
+                    'bukti_transfer' => $uploaded['url'],
                     'catatan_pelanggan' => $validated['catatan_pelanggan'] ?? null,
                     'nominal' => (int) ($lockedBooking->total_biaya ?: $lockedBooking->total_bayar),
                     'status_verifikasi' => Pembayaran::STATUS_PENDING,
@@ -66,7 +65,13 @@ class PembayaranController extends Controller
             $lockedBooking->update([
                 'status' => Booking::STATUS_MENUNGGU_VERIFIKASI,
             ]);
+
+            return $oldProof;
         });
+
+        if ($existingProof) {
+            $this->supabaseStorage->delete($existingProof);
+        }
 
         return redirect()
             ->route('booking.show', $booking)
@@ -257,7 +262,7 @@ class PembayaranController extends Controller
             'bukti_transfer.max' => 'Ukuran file bukti pembayaran maksimal 2 MB.',
         ]);
 
-        DB::transaction(function () use ($request, $booking, $user, $validated): void {
+        $existingProof = DB::transaction(function () use ($request, $booking, $user, $validated): ?string {
             /** @var Booking $lockedBooking */
             $lockedBooking = Booking::with('pembayaran')
                 ->whereKey($booking->id)
@@ -270,12 +275,8 @@ class PembayaranController extends Controller
                 ]);
             }
 
-            $existingProof = $lockedBooking->pembayaran?->bukti_transfer;
-            $path = $request->file('bukti_transfer')->store('bukti-pembayaran', 'public');
-
-            if ($existingProof && ! str_starts_with($existingProof, 'http') && Storage::disk('public')->exists($existingProof)) {
-                Storage::disk('public')->delete($existingProof);
-            }
+            $oldProof = $lockedBooking->pembayaran?->bukti_transfer;
+            $uploaded = $this->supabaseStorage->upload($request->file('bukti_transfer'), 'bukti-pembayaran');
 
             $isAlreadyVerified = $lockedBooking->status === Booking::STATUS_DIKONFIRMASI
                 || $lockedBooking->status === Booking::STATUS_SELESAI
@@ -287,7 +288,7 @@ class PembayaranController extends Controller
                     'user_id' => $user->id,
                     'metode_pembayaran' => $lockedBooking->pembayaran?->metode_pembayaran ?: 'Midtrans',
                     'payment_type' => $lockedBooking->pembayaran?->payment_type ?: 'midtrans_proof',
-                    'bukti_transfer' => $path,
+                    'bukti_transfer' => $uploaded['url'],
                     'catatan_pelanggan' => $validated['catatan_pelanggan'] ?? $lockedBooking->pembayaran?->catatan_pelanggan,
                     'nominal' => (int) ($lockedBooking->total_biaya ?: $lockedBooking->total_bayar),
                     'status_verifikasi' => $isAlreadyVerified
@@ -302,7 +303,13 @@ class PembayaranController extends Controller
                     'status' => Booking::STATUS_MENUNGGU_VERIFIKASI,
                 ]);
             }
+
+            return $oldProof;
         });
+
+        if ($existingProof) {
+            $this->supabaseStorage->delete($existingProof);
+        }
 
         return redirect()
             ->route('booking.show', $booking)

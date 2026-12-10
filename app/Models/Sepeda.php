@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Storage;
 
 class Sepeda extends Model
 {
@@ -90,11 +89,33 @@ class Sepeda extends Model
 
     public function getDisplayFotoUrlAttribute(): ?string
     {
-        if ($this->gambar_path) {
-            return Storage::disk('public')->url($this->gambar_path);
+        $fotoUrl = is_string($this->foto_url) ? trim($this->foto_url) : '';
+        if ($fotoUrl !== '') {
+            if (
+                str_starts_with($fotoUrl, 'http://')
+                || str_starts_with($fotoUrl, 'https://')
+                || str_starts_with($fotoUrl, '/')
+            ) {
+                return $fotoUrl;
+            }
+
+            return asset('storage/' . ltrim($fotoUrl, '/'));
         }
 
-        return $this->foto_url;
+        $gambarPath = is_string($this->gambar_path) ? trim($this->gambar_path) : '';
+        if ($gambarPath !== '') {
+            if (
+                str_starts_with($gambarPath, 'http://')
+                || str_starts_with($gambarPath, 'https://')
+                || str_starts_with($gambarPath, '/')
+            ) {
+                return $gambarPath;
+            }
+
+            return asset('storage/' . ltrim($gambarPath, '/'));
+        }
+
+        return null;
     }
 
     public function getGoogleMapsUrlAttribute(): ?string

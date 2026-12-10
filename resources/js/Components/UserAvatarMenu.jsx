@@ -53,6 +53,7 @@ export default function UserAvatarMenu({ user }) {
     return (
         <Link
             href="/profile"
+            prefetch
             aria-label={`Pengaturan Profil ${user.name}`}
             className="inline-flex items-center gap-2.5 pl-1.5 pr-2 sm:pr-3.5 py-1.5 rounded-full border border-outline bg-surface-card hover:bg-surface-container transition-colors"
         >

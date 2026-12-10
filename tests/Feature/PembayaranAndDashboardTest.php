@@ -10,7 +10,7 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -32,7 +32,9 @@ class PembayaranAndDashboardTest extends TestCase
 
     public function test_sb06_payment_upload_validates_strict_jpg_png_and_transitions_status(): void
     {
-        Storage::fake('public');
+        Http::fake([
+            'https://test-project.supabase.co/storage/v1/object/*' => Http::response(['Key' => 'obike-images/bukti-pembayaran/test.png'], 200),
+        ]);
 
         $penyewa = User::factory()->create(['role' => 'penyewa']);
         $otherUser = User::factory()->create(['role' => 'penyewa']);
@@ -94,12 +96,21 @@ class PembayaranAndDashboardTest extends TestCase
         $this->assertSame(Pembayaran::STATUS_PENDING, $pembayaran->status_verifikasi);
         $this->assertSame('QRIS', $pembayaran->metode_pembayaran);
         $this->assertSame(46000, $pembayaran->nominal); // 40.000 + 15% (6.000)
-        Storage::disk('public')->assertExists($pembayaran->bukti_transfer);
+        $this->assertStringStartsWith(
+            'https://test-project.supabase.co/storage/v1/object/public/obike-images/bukti-pembayaran/',
+            $pembayaran->bukti_transfer
+        );
+        $this->assertSame($pembayaran->bukti_transfer, $pembayaran->bukti_url);
+        Http::assertSent(fn ($request) => $request->method() === 'POST'
+            && str_starts_with($request->url(), 'https://test-project.supabase.co/storage/v1/object/obike-images/bukti-pembayaran/')
+        );
     }
 
     public function test_sb06_payment_reject_reupload_approve_and_complete_frees_bike(): void
     {
-        Storage::fake('public');
+        Http::fake([
+            'https://test-project.supabase.co/storage/v1/object/*' => Http::response(['Key' => 'obike-images/bukti-pembayaran/test.png'], 200),
+        ]);
 
         $admin = User::factory()->create(['role' => 'admin']);
         $mitraOwner = User::factory()->create(['role' => 'mitra', 'nama_rental' => 'Dago Bike']);
@@ -179,7 +190,9 @@ class PembayaranAndDashboardTest extends TestCase
 
     public function test_mitra_fleet_crud_and_ownership_protection(): void
     {
-        Storage::fake('public');
+        Http::fake([
+            'https://test-project.supabase.co/storage/v1/object/*' => Http::response(['Key' => 'obike-images/sepeda/test.jpg'], 200),
+        ]);
 
         $mitraA = User::factory()->create(['role' => 'mitra', 'nama_rental' => 'Mitra A']);
         $mitraB = User::factory()->create(['role' => 'mitra', 'nama_rental' => 'Mitra B']);
@@ -209,7 +222,15 @@ class PembayaranAndDashboardTest extends TestCase
         $this->assertSame(2, $sepeda->min_durasi_jam);
         $this->assertSame(12, $sepeda->max_durasi_jam);
         $this->assertStringContainsString('Rangka Alloy', $sepeda->spesifikasi);
-        Storage::disk('public')->assertExists($sepeda->gambar_path);
+        $this->assertStringStartsWith('sepeda/', $sepeda->gambar_path);
+        $this->assertSame(
+            "https://test-project.supabase.co/storage/v1/object/public/obike-images/{$sepeda->gambar_path}",
+            $sepeda->foto_url
+        );
+        $this->assertSame($sepeda->foto_url, $sepeda->display_foto_url);
+        Http::assertSent(fn ($request) => $request->method() === 'POST'
+            && $request->url() === "https://test-project.supabase.co/storage/v1/object/obike-images/{$sepeda->gambar_path}"
+        );
 
         // Mitra B dilarang edit atau hapus unit Mitra A
         $this->actingAs($mitraB)->post(route('mitra.sepeda.update', $sepeda), [
@@ -226,8 +247,12 @@ class PembayaranAndDashboardTest extends TestCase
         $this->actingAs($mitraB)->delete(route('mitra.sepeda.destroy', $sepeda))->assertForbidden();
 
         // Mitra A hapus unit miliknya sendiri
+        $deletedPath = $sepeda->gambar_path;
         $this->actingAs($mitraA)->delete(route('mitra.sepeda.destroy', $sepeda))->assertSessionHasNoErrors();
         $this->assertDatabaseMissing('sepedas', ['id' => $sepeda->id]);
+        Http::assertSent(fn ($request) => $request->method() === 'DELETE'
+            && $request->url() === "https://test-project.supabase.co/storage/v1/object/obike-images/{$deletedPath}"
+        );
     }
 
     public function test_dashboards_render_real_kpis_and_admin_can_suspend_user_and_verify_mitra(): void

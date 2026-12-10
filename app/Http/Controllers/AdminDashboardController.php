@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\Pembayaran;
 use App\Models\Sepeda;
 use App\Models\User;
+use App\Services\SupabaseStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +15,9 @@ use Inertia\Response;
 
 class AdminDashboardController extends Controller
 {
+    public function __construct(
+        private readonly SupabaseStorageService $supabaseStorage
+    ) {}
     public function index(): Response
     {
         $allBookings = Booking::with([
@@ -280,10 +284,15 @@ class AdminDashboardController extends Controller
         }
 
         $name = $user->name;
+        $oldAvatar = $user->avatar_path;
         DB::transaction(function () use ($user): void {
             $locked = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
             $locked->delete();
         });
+
+        if ($oldAvatar) {
+            $this->supabaseStorage->delete($oldAvatar);
+        }
 
         return back()->with('success', "Akun {$name} berhasil dihapus dari sistem.");
     }

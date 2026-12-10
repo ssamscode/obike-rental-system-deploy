@@ -385,6 +385,7 @@ export default function KatalogIndex({
                                             {/* Image Container — clickable for all statuses */}
                                             <Link
                                                 href={`/katalog/${sepeda.id}`}
+                                                prefetch
                                                 aria-label={`Lihat detail dan spesifikasi ${sepeda.nama_sepeda}`}
                                                 className="block relative aspect-[4/3] bg-surface-container overflow-hidden"
                                             >

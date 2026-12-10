@@ -378,6 +378,7 @@ export default function BookingCreate({
                                             <div className="relative aspect-[4/3] bg-surface-container overflow-hidden">
                                                 <img
                                                     src={
+                                                        activeSepeda.display_foto_url ||
                                                         activeSepeda.foto_url ||
                                                         "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=800&q=80"
                                                     }

@@ -9,6 +9,10 @@
     <!-- Google Fonts (Castoro & Plus Jakarta Sans) & Material Symbols -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    @if (config('services.supabase.url'))
+        <link rel="preconnect" href="{{ rtrim(config('services.supabase.url'), '/') }}" crossorigin>
+        <link rel="dns-prefetch" href="{{ rtrim(config('services.supabase.url'), '/') }}">
+    @endif
     <link
         href="https://fonts.googleapis.com/css2?family=Castoro:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
         rel="stylesheet">
@@ -164,6 +168,7 @@
 
 <body class="bg-surface text-on-surface font-body antialiased">
     @inertia
+    <script src="//instant.page/5.2.0" type="module"></script>
 </body>
 
 </html>
