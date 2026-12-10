@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->string('kode_booking')->unique();
             $table->foreignId('penyewa_id')->constrained('users')->onDelete('cascade');
-            $table->foreignId('sepeda_id')->constrained('sepeda')->onDelete('cascade');
+            $table->foreignId('sepeda_id')->constrained('sepedas')->onDelete('cascade');
             $table->date('tanggal_sewa');
             $table->time('jam_mulai');
             $table->integer('durasi_jam');
