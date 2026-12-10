@@ -7,7 +7,8 @@ use App\Models\Booking;
 use App\Models\Sepeda;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class MitraSepedaController extends Controller
@@ -23,8 +24,9 @@ class MitraSepedaController extends Controller
         $gambarPath = null;
         $fotoUrl = null;
         if ($request->hasFile('gambar')) {
-            $gambarPath = $request->file('gambar')->store('sepeda', 'public');
-            $fotoUrl = Storage::disk('public')->url($gambarPath);
+            $uploaded = $this->uploadToSupabase($request->file('gambar'));
+            $gambarPath = $uploaded['path'];
+            $fotoUrl = $uploaded['url'];
         }
 
         $kodeUnit = ! empty($validated['kode_unit'])
@@ -90,12 +92,12 @@ class MitraSepedaController extends Controller
         ];
 
         if ($request->hasFile('gambar')) {
-            if ($sepeda->gambar_path && Storage::disk('public')->exists($sepeda->gambar_path)) {
-                Storage::disk('public')->delete($sepeda->gambar_path);
+            if ($sepeda->gambar_path) {
+                $this->deleteFromSupabase($sepeda->gambar_path);
             }
-            $gambarPath = $request->file('gambar')->store('sepeda', 'public');
-            $updateData['gambar_path'] = $gambarPath;
-            $updateData['foto_url'] = Storage::disk('public')->url($gambarPath);
+            $uploaded = $this->uploadToSupabase($request->file('gambar'));
+            $updateData['gambar_path'] = $uploaded['path'];
+            $updateData['foto_url'] = $uploaded['url'];
         }
 
         $sepeda->update($updateData);
@@ -115,13 +117,66 @@ class MitraSepedaController extends Controller
             return back()->with('error', 'Unit sepeda tidak dapat dihapus karena masih memiliki pesanan aktif.');
         }
 
-        if ($sepeda->gambar_path && Storage::disk('public')->exists($sepeda->gambar_path)) {
-            Storage::disk('public')->delete($sepeda->gambar_path);
+        if ($sepeda->gambar_path) {
+            $this->deleteFromSupabase($sepeda->gambar_path);
         }
 
         $sepeda->delete();
 
         return back()->with('success', 'Unit sepeda berhasil dihapus dari armada.');
+    }
+
+    /**
+     * Upload file gambar ke Supabase Storage (bucket: obike-images).
+     *
+     * @return array{path: string, url: string}
+     */
+    private function uploadToSupabase(UploadedFile $file): array
+    {
+        $supabaseUrl = rtrim((string) env('SUPABASE_URL'), '/');
+        $serviceKey = (string) env('SUPABASE_SERVICE_KEY');
+        $bucket = 'obike-images';
+
+        $extension = $file->getClientOriginalExtension() ?: 'jpg';
+        $fileName = 'sepeda/' . Str::uuid() . '.' . $extension;
+
+        $response = Http::withHeaders([
+            'apikey' => $serviceKey,
+            'Authorization' => 'Bearer ' . $serviceKey,
+            'Content-Type' => $file->getMimeType() ?: 'application/octet-stream',
+            'x-upsert' => 'true',
+        ])->withBody(
+            file_get_contents($file->getRealPath()),
+            $file->getMimeType() ?: 'application/octet-stream'
+        )->post("{$supabaseUrl}/storage/v1/object/{$bucket}/{$fileName}");
+
+        if ($response->failed()) {
+            abort(500, 'Gagal mengunggah gambar ke Supabase Storage: ' . $response->body());
+        }
+
+        return [
+            'path' => $fileName,
+            'url' => "{$supabaseUrl}/storage/v1/object/public/{$bucket}/{$fileName}",
+        ];
+    }
+
+    /**
+     * Hapus file gambar dari Supabase Storage.
+     */
+    private function deleteFromSupabase(string $filePath): void
+    {
+        $supabaseUrl = rtrim((string) env('SUPABASE_URL'), '/');
+        $serviceKey = (string) env('SUPABASE_SERVICE_KEY');
+        $bucket = 'obike-images';
+
+        if (! $supabaseUrl || ! $serviceKey) {
+            return;
+        }
+
+        Http::withHeaders([
+            'apikey' => $serviceKey,
+            'Authorization' => 'Bearer ' . $serviceKey,
+        ])->delete("{$supabaseUrl}/storage/v1/object/{$bucket}/{$filePath}");
     }
 
     private function ensureOwnerOrAdmin($user, Sepeda $sepeda): void
